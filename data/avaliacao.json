@@ -1,0 +1,356 @@
+{
+  "rag": {
+    "perguntas": 323,
+    "latencia_ms": 56.8,
+    "modos": {
+      "hibrido": {
+        "categorias": {
+          "território": {
+            "hit1": 96.8,
+            "hit5": 96.8,
+            "mrr": 96.9,
+            "p5": 19.4,
+            "n": 124,
+            "score": 96.8
+          },
+          "programa": {
+            "hit1": 59.1,
+            "hit5": 81.8,
+            "mrr": 69.1,
+            "p5": 16.4,
+            "n": 22,
+            "score": 81.8
+          },
+          "perfil": {
+            "hit1": 86.5,
+            "hit5": 100.0,
+            "mrr": 93.2,
+            "p5": 20.0,
+            "n": 37,
+            "score": 100.0
+          },
+          "ficha (nome)": {
+            "hit1": 45.0,
+            "hit5": 80.0,
+            "mrr": 59.8,
+            "p5": 16.0,
+            "n": 80,
+            "score": 80.0
+          },
+          "ficha (atributos)": {
+            "hit1": 81.7,
+            "hit5": 85.0,
+            "mrr": 83.7,
+            "p5": 47.0,
+            "n": 60,
+            "score": 47.0
+          }
+        },
+        "assertividade": 81.1,
+        "entidades": 93.5
+      },
+      "palavras": {
+        "categorias": {
+          "território": {
+            "hit1": 0.0,
+            "hit5": 0.0,
+            "mrr": 0.1,
+            "p5": 0.0,
+            "n": 124,
+            "score": 0.0
+          },
+          "programa": {
+            "hit1": 63.6,
+            "hit5": 72.7,
+            "mrr": 67.0,
+            "p5": 14.5,
+            "n": 22,
+            "score": 72.7
+          },
+          "perfil": {
+            "hit1": 0.0,
+            "hit5": 0.0,
+            "mrr": 0.0,
+            "p5": 0.0,
+            "n": 37,
+            "score": 0.0
+          },
+          "ficha (nome)": {
+            "hit1": 80.0,
+            "hit5": 96.2,
+            "mrr": 86.6,
+            "p5": 19.2,
+            "n": 80,
+            "score": 96.2
+          },
+          "ficha (atributos)": {
+            "hit1": 51.7,
+            "hit5": 80.0,
+            "mrr": 64.3,
+            "p5": 48.7,
+            "n": 60,
+            "score": 48.7
+          }
+        },
+        "assertividade": 43.5
+      },
+      "caracteres": {
+        "categorias": {
+          "território": {
+            "hit1": 0.0,
+            "hit5": 17.7,
+            "mrr": 6.7,
+            "p5": 3.5,
+            "n": 124,
+            "score": 17.7
+          },
+          "programa": {
+            "hit1": 50.0,
+            "hit5": 72.7,
+            "mrr": 61.2,
+            "p5": 14.5,
+            "n": 22,
+            "score": 72.7
+          },
+          "perfil": {
+            "hit1": 45.9,
+            "hit5": 64.9,
+            "mrr": 54.8,
+            "p5": 13.0,
+            "n": 37,
+            "score": 64.9
+          },
+          "ficha (nome)": {
+            "hit1": 90.0,
+            "hit5": 100.0,
+            "mrr": 94.8,
+            "p5": 20.0,
+            "n": 80,
+            "score": 100.0
+          },
+          "ficha (atributos)": {
+            "hit1": 16.7,
+            "hit5": 45.0,
+            "mrr": 29.6,
+            "p5": 21.0,
+            "n": 60,
+            "score": 21.0
+          }
+        },
+        "assertividade": 55.3
+      },
+      "semântico": {
+        "categorias": {
+          "território": {
+            "hit1": 0.0,
+            "hit5": 0.0,
+            "mrr": 0.0,
+            "p5": 0.0,
+            "n": 124,
+            "score": 0.0
+          },
+          "programa": {
+            "hit1": 27.3,
+            "hit5": 31.8,
+            "mrr": 29.5,
+            "p5": 6.4,
+            "n": 22,
+            "score": 31.8
+          },
+          "perfil": {
+            "hit1": 0.0,
+            "hit5": 0.0,
+            "mrr": 0.0,
+            "p5": 0.0,
+            "n": 37,
+            "score": 0.0
+          },
+          "ficha (nome)": {
+            "hit1": 15.0,
+            "hit5": 28.7,
+            "mrr": 21.8,
+            "p5": 5.8,
+            "n": 80,
+            "score": 28.7
+          },
+          "ficha (atributos)": {
+            "hit1": 68.3,
+            "hit5": 81.7,
+            "mrr": 74.8,
+            "p5": 61.3,
+            "n": 60,
+            "score": 61.3
+          }
+        },
+        "assertividade": 24.4
+      }
+    },
+    "assertividade": 81.1,
+    "entidades": 93.5,
+    "em": "2026-11-19T11:53"
+  },
+  "agente": {
+    "acuracia": 100.0,
+    "perguntas": 10,
+    "respondidas": 10,
+    "tokens_medio": 2335,
+    "segundos_medio": 11.1,
+    "usou_ferramenta_pct": 100.0,
+    "modelos": [
+      "gemini-3.5-flash-lite"
+    ],
+    "detalhe": [
+      {
+        "pergunta": "Qual bairro do Rio tem o tráfico de drogas mais acima da média da cidade?",
+        "esperado": [
+          "Brás de Pina"
+        ],
+        "correta": true,
+        "modelo": "gemini-3.5-flash-lite",
+        "tokens": 2245,
+        "ferramentas": [
+          "ranking_bairros",
+          "buscar_contexto"
+        ],
+        "segundos": 56.5,
+        "resposta": "Segundo os dados do ISP-RJ (últimos 12 meses), o território com o tráfico de drogas proporcionalmente mais acima da média da cidade (Quociente de Localização - QL) é **Brás de Pina / Cordovil** (incluindo a Cidade Alta), registrando um QL de **3,05** (o crime ocorre mais de três vezes acima da média"
+      },
+      {
+        "pergunta": "Qual bairro tem os homicídios (CVLI) mais acima da média da cidade?",
+        "esperado": [
+          "Pavuna"
+        ],
+        "correta": true,
+        "modelo": "gemini-3.5-flash-lite",
+        "tokens": 2369,
+        "ferramentas": [
+          "ranking_bairros",
+          "buscar_contexto",
+          "buscar_contexto"
+        ],
+        "segundos": 6.1,
+        "resposta": "De acordo com os dados do ISP-RJ (últimos 12 meses), o território com os **homicídios (CVLI) mais acima da média da cidade** é a região de **Pavuna / Costa Barros**, que apresenta um Quociente de Localização (QL) de **3,04**, registrando 88 casos no período.\n\nPara enfrentar essa pressão sobre a vida"
+      },
+      {
+        "pergunta": "Em qual bairro o roubo está mais acima da média da cidade?",
+        "esperado": [
+          "Pavuna"
+        ],
+        "correta": true,
+        "modelo": "gemini-3.5-flash-lite",
+        "tokens": 2165,
+        "ferramentas": [
+          "ranking_bairros",
+          "buscar_contexto"
+        ],
+        "segundos": 5.6,
+        "resposta": "Segundo os dados do ISP-RJ (últimos 12 meses), o bairro com o roubo mais acima da média da cidade é **Pavuna / Costa Barros**, onde o indicador (Quociente de Localização - QL) atinge **2.12**, registrando **3.379** casos no período. \n\nPara enfrentar essa pressão criminal com foco em prevenção e incl"
+      },
+      {
+        "pergunta": "Qual bairro tem o estelionato mais acima da média da cidade?",
+        "esperado": [
+          "Tanque"
+        ],
+        "correta": true,
+        "modelo": "gemini-3.5-flash-lite",
+        "tokens": 2247,
+        "ferramentas": [
+          "ranking_bairros",
+          "buscar_contexto"
+        ],
+        "segundos": 5.6,
+        "resposta": "De acordo com os dados reais do ISP-RJ (últimos 12 meses), a região de **Tanque / Freguesia** (Zona Oeste) apresenta o estelionato mais acima da média da cidade, registrando um Quociente de Localização (QL) de **1.48**, com **2.081** casos contabilizados no período e uma variação anual de +3%. \n\nPar"
+      },
+      {
+        "pergunta": "Qual é o crime mais registrado em Copacabana nos últimos 12 meses?",
+        "esperado": [
+          "Furto"
+        ],
+        "correta": true,
+        "modelo": "gemini-3.5-flash-lite",
+        "tokens": 2466,
+        "ferramentas": [
+          "dados_reais_bairro",
+          "buscar_contexto",
+          "buscar_contexto"
+        ],
+        "segundos": 6.9,
+        "resposta": "Segundo dados oficiais do ISP-RJ (últimos 12 meses), o crime mais registrado em Copacabana é o **Furto**, com **5.716 registros**, ficando 44% acima da média da cidade. Em seguida, destacam-se Estelionato (3.487) e Roubo (435). O território registrou 63 adolescentes apreendidos no período.\n\nPara enf"
+      },
+      {
+        "pergunta": "Qual é o crime mais registrado em Campo Grande nos últimos 12 meses?",
+        "esperado": [
+          "Estelionato"
+        ],
+        "correta": true,
+        "modelo": "gemini-3.5-flash-lite",
+        "tokens": 2482,
+        "ferramentas": [
+          "dados_reais_bairro",
+          "buscar_contexto",
+          "buscar_contexto"
+        ],
+        "segundos": 7.0,
+        "resposta": "De acordo com os dados oficiais do ISP-RJ dos últimos 12 meses, o crime mais registrado em **Campo Grande** é o **Estelionato**, com **5.704 registros**, seguido por Furto (4.761) e Ameaça (3.079). No total, o bairro acumulou 18.381 registros criminais, apresentando uma variação anual de +8,4%.\n\nPar"
+      },
+      {
+        "pergunta": "Quantos adolescentes foram apreendidos na área da Maré (Bonsucesso/Ramos) nos últimos 12 meses?",
+        "esperado": 109.0,
+        "correta": true,
+        "modelo": "gemini-3.5-flash-lite",
+        "tokens": 2455,
+        "ferramentas": [
+          "dados_reais_bairro",
+          "buscar_contexto"
+        ],
+        "segundos": 7.9,
+        "resposta": "Segundo dados oficiais do ISP-RJ (últimos 12 meses), foram registrados **109 adolescentes apreendidos** na área da Maré (Bonsucesso / Ramos), o que representa 9,4% do total de prisões e apreensões na região. O crime mais registrado na área é o furto (3.956 ocorrências), e o indicador de tráfico de d"
+      },
+      {
+        "pergunta": "Qual programa do catálogo é indicado para autores de violência doméstica?",
+        "esperado": [
+          "Grupos Reflexivos"
+        ],
+        "correta": true,
+        "modelo": "gemini-3.5-flash-lite",
+        "tokens": 2078,
+        "ferramentas": [
+          "buscar_contexto"
+        ],
+        "segundos": 5.0,
+        "resposta": "O programa indicado no catálogo oficial para autores de violência doméstica é o **Programa P6 (Grupos Reflexivos para Autores)**, com base na Lei 11.340/2006 (Lei Maria da Penha). \n\nO P6 é voltado especificamente para autores de crimes como lesão corporal e ameaça no âmbito doméstico e familiar. Ele"
+      },
+      {
+        "pergunta": "Qual programa do catálogo atende jovens que trabalham no varejo de drogas?",
+        "esperado": [
+          "Rota de Saída"
+        ],
+        "correta": true,
+        "modelo": "gemini-3.5-flash-lite",
+        "tokens": 2130,
+        "ferramentas": [
+          "buscar_contexto",
+          "buscar_contexto"
+        ],
+        "segundos": 5.7,
+        "resposta": "O programa do catálogo que atende especificamente jovens que atuam no varejo de drogas (como vapor ou olheiro) é o **Programa P3 (Rota de Saída do Tráfico)**. \n\nO **P3** oferece mentoria com egressos, atividades de esporte e cultura no território e uma bolsa-estágio de 12 meses com valor competitivo"
+      },
+      {
+        "pergunta": "Qual ação de Educação o diagnóstico recomenda para Madureira?",
+        "esperado": [
+          "integral"
+        ],
+        "correta": true,
+        "modelo": "gemini-3.5-flash-lite",
+        "tokens": 2713,
+        "ferramentas": [
+          "diagnostico_territorio",
+          "buscar_contexto"
+        ],
+        "segundos": 4.8,
+        "resposta": "O diagnóstico do ISP-RJ para Madureira / Oswaldo Cruz aponta 10.389 registros criminais em 12 meses, com destaque para o **roubo**, que está **1,8× acima da média da cidade** (3.532 casos), e um índice de 8% de prisões envolvendo adolescentes. \n\nNa área de **Educação**, o diagnóstico recomenda a imp"
+      }
+    ],
+    "em": "2026-11-19T08:57"
+  }
+}

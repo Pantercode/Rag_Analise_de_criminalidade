@@ -28,7 +28,7 @@ import config
 from src import pipeline
 from src.rag import Indice, documentos, sem_acento
 
-ARQ = config.PROC_DIR / "avaliacao.json"
+ARQ = config.DATA_DIR / "avaliacao.json"  # versionado
 MODOS = ["hibrido", "palavras", "caracteres", "semântico"]
 
 PROGRAMAS_Q = {

@@ -155,4 +155,11 @@
     mo.observe(document.body, { subtree: true, childList: true, characterData: true });
   }
   quandoExistir(".principal", observar);
+
+  /* ---------------- dropdowns em português ---------------- */
+  new MutationObserver(function () {
+    document.querySelectorAll("input.dash-dropdown-search").forEach(function (i) {
+      if (i.placeholder !== "Buscar…") i.placeholder = "Buscar…";
+    });
+  }).observe(document.body, { subtree: true, childList: true });
 })();

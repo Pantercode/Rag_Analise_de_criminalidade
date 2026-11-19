@@ -11,6 +11,7 @@ Gemini as executa automaticamente (automatic function calling).
 from __future__ import annotations
 
 import json
+import pickle
 import threading
 import time
 from datetime import datetime
@@ -45,13 +46,34 @@ _indice: Indice | None = None
 _indice_mtime: float | None = None
 
 
+_lock_indice = threading.Lock()
+
+
 def indice() -> Indice:
+    """Índice do RAG. Usa a cópia salva em disco quando ela corresponde à base atual do ISP."""
     global _indice, _indice_mtime
     e = pipeline.carregar()
-    if _indice is None or _indice_mtime != e.fonte_mtime:
+    with _lock_indice:
+        if _indice is not None and _indice_mtime == e.fonte_mtime:
+            return _indice
+        arq = config.PROC_DIR / f"indice_rag_v{pipeline.VERSAO}.pkl"
+        if arq.exists():
+            try:
+                with arq.open("rb") as fh:
+                    mtime, idx = pickle.load(fh)
+                if mtime == e.fonte_mtime:
+                    _indice, _indice_mtime = idx, mtime
+                    return _indice
+            except Exception:
+                pass
         _indice = Indice(documentos(e.fichas, e.resumo), e.resumo)
         _indice_mtime = e.fonte_mtime
-    return _indice
+        try:
+            with arq.open("wb") as fh:
+                pickle.dump((_indice_mtime, _indice), fh, protocol=pickle.HIGHEST_PROTOCOL)
+        except Exception:
+            pass
+        return _indice
 
 
 def buscar_contexto(consulta: str, tipo: str = "", k: int = 5) -> str:

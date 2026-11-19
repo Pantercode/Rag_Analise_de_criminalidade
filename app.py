@@ -44,6 +44,54 @@ app = dash.Dash(
 server = app.server
 
 
+if os.getenv("LOG_TEMPOS") == "1":  # diagnóstico de desempenho: tempo de cada callback no servidor
+    import time as _tempo
+    from flask import g as _g
+
+    @server.before_request
+    def _inicio():
+        _g._t0 = _tempo.perf_counter()
+
+    @server.after_request
+    def _fim(resp):
+        if request.path.endswith("_dash-update-component"):
+            alvo = (request.get_json(silent=True) or {}).get("output", "")[:60]
+            print(f"[tempo] {(_tempo.perf_counter() - _g._t0) * 1000:7.0f} ms  {len(resp.get_data()) / 1024:6.0f} KB  {alvo}",
+                  flush=True)
+        return resp
+
+
+@server.get("/healthz")
+def healthz():
+    """Resposta instantânea para o monitor que mantém o app acordado (não toca nos dados)."""
+    return {"status": "ok", "base": estado.periodo}
+
+
+def _aquecer():
+    """Pré-calcula a visão inicial (sem filtros) e carrega o índice do RAG em segundo plano:
+    quem abre o painel recebe as respostas prontas e a primeira pergunta ao agente já sai rápida."""
+    import time as _t
+    _t.sleep(1)
+    padrao = {
+        "atualizar_topo": (None, None, None, None, None), "atualizar_cubos": (None, None, None, None, None),
+        "atualizar_2d": (None, None, None, None, None), "atualizar_ql": ("Tráfico de drogas", None, None, None, None, None),
+        "atualizar_diagnostico": (None, None, None),
+        "simulador": (None, None, None, None, config.CUSTO_PRESO_MES, config.MESES_PENA_MEDIA, 3),
+        "atualizar_recomendacao": (None, None, None, None, 3, None),
+    }
+    for nome, args in padrao.items():
+        try:
+            MEMO_FUNCOES[nome](*args)
+        except Exception as e:
+            print(f"[aquecimento] {nome}: {e}")
+    try:
+        agent.indice()
+    except Exception as e:
+        print(f"[aquecimento] {e}")
+
+
+
+
 # ------------------------------------------------------------------ peças visuais
 def _dica(texto: str) -> html.Span:
     """'?' com explicação em linguagem simples (tooltip acessível por teclado)."""
@@ -218,6 +266,9 @@ app.layout = html.Div(className="app", children=[
                             html.Button("⤓ Só baixar o PDF", id="btn-pdf", className="btn-ghost"),
                         ]),
                         dcc.Loading(html.Div(id="rel-status", className="rel-status"), type="dot", color=TEAL),
+                        html.Small("No servidor gratuito o PDF leva de 1 a 3 minutos para ficar pronto. "
+                                   "Pode continuar usando o painel enquanto isso.", className="muted aviso-pdf")
+                        if config.PDF_MOTOR == "leve" else html.Span(),
                     ]),
                     html.Div(id="prev-email", className="em-preview", children=[
                         html.Div(className="em-head", children=[
@@ -610,6 +661,48 @@ def painel_qualidade(_):
     return _qualidade()
 
 
+
+# ------------------------------------------------------------------ memória de respostas
+# Em servidor fraco (Render gratuito: 0,1 CPU) cada gráfico custa caro. Cada combinação de filtros é
+# calculada uma vez e reaproveitada; o gatilho "periodo" (texto que muda a cada checagem) não entra na chave.
+from collections import OrderedDict
+
+_memo_cache: OrderedDict = OrderedDict()
+_memo_lock = threading.Lock()
+MEMO_FUNCOES: dict = {}
+
+
+def _norm(v):
+    if isinstance(v, (list, tuple)):
+        return tuple(sorted(map(str, v))) or None
+    return v
+
+
+def memo(ignorar_ultimo: bool = True, maximo: int = 24):
+    def deco(fn):
+        def wrapper(*args):
+            chave_args = args[:-1] if ignorar_ultimo else args
+            chave = (fn.__name__, estado.fonte_mtime) + tuple(_norm(a) for a in chave_args)
+            with _memo_lock:
+                if chave in _memo_cache:
+                    _memo_cache.move_to_end(chave)
+                    return _memo_cache[chave]
+            r = fn(*args)
+            # figuras viram dicionários simples: o objeto Plotly pesa várias vezes mais na memória
+            if isinstance(r, (list, tuple)):
+                r = type(r)(x.to_plotly_json() if isinstance(x, charts.go.Figure) else x for x in r)
+            elif isinstance(r, charts.go.Figure):
+                r = r.to_plotly_json()
+            with _memo_lock:
+                _memo_cache[chave] = r
+                while len(_memo_cache) > maximo:
+                    _memo_cache.popitem(last=False)
+            return r
+        wrapper.__name__ = fn.__name__
+        MEMO_FUNCOES[fn.__name__] = wrapper
+        return wrapper
+    return deco
+
 # ------------------------------------------------------------------ callbacks
 @app.callback(Output("f-zona", "value", allow_duplicate=True), Output("f-bairro", "value", allow_duplicate=True),
               Output("f-faixa", "value", allow_duplicate=True), Output("f-crime", "value", allow_duplicate=True),
@@ -714,6 +807,7 @@ def pulso_texto(zona, bairro, _):
 @app.callback(Output("rec-titulo", "children"), Output("rec-sub", "children"), Output("rec-corpo", "children"),
               Input("f-zona", "value"), Input("f-bairro", "value"), Input("f-faixa", "value"),
               Input("f-crime", "value"), Input("s-orc", "value"), Input("periodo", "children"))
+@memo(ignorar_ultimo=True)
 def atualizar_recomendacao(zona, bairro, faixa, crime, orc, _):
     f = _filtrados(zona, bairro, faixa, crime)
     res = _resumo_f(zona, bairro)
@@ -850,6 +944,7 @@ def _acao(a) -> html.Div:
 
 @app.callback(Output("conclusao-tabela", "children"), Output("diag-cards", "children"),
               Input("f-zona", "value"), Input("f-bairro", "value"), Input("periodo", "children"))
+@memo(ignorar_ultimo=True)
 def atualizar_diagnostico(zona, bairro, _):
     res = _resumo_f(zona, bairro)
     ds = diagnostico.diagnosticar(estado.resumo, estado.fichas,
@@ -876,6 +971,7 @@ FILTROS_IN = [Input("f-zona", "value"), Input("f-bairro", "value"), Input("f-fai
      Output("tabela-territorios", "children"),
      Output("g-pulso", "figure"), Output("st-reg", "children"), Output("st-pri", "children"),
      Output("st-adol", "children")], *FILTROS_IN)
+@memo(ignorar_ultimo=True)
 def atualizar_topo(zona, bairro, faixa, crime, _):
     f = _filtrados(zona, bairro, faixa, crime)
     res = _resumo_f(zona, bairro)
@@ -912,6 +1008,7 @@ def atualizar_topo(zona, bairro, faixa, crime, _):
 # Bloco 2 — cubos 3D (mais pesados): em paralelo
 @app.callback([Output("g-volume", "figure"), Output("c-volume", "children"), Output("t-volume", "children"),
                Output("g-cubo", "figure"), Output("c-cubo", "children"), Output("t-cubo", "children")], *FILTROS_IN)
+@memo(ignorar_ultimo=True)
 def atualizar_cubos(zona, bairro, faixa, crime, _):
     f = _filtrados(zona, bairro, faixa, crime)
     return [charts.cubo_volume(f, T), bloco_conclusao(conclusions.volume(f)), insights.manchete_volume(f),
@@ -922,6 +1019,7 @@ def atualizar_cubos(zona, bairro, faixa, crime, _):
 @app.callback([Output(f"g-{g}", "figure") for g in ("faixa", "tend", "adol", "sankey")]
               + [Output(f"c-{g}", "children") for g in ("faixa", "tend", "adol", "sankey")]
               + [Output(f"t-{g}", "children") for g in ("faixa", "tend", "adol", "sankey")], *FILTROS_IN)
+@memo(ignorar_ultimo=True)
 def atualizar_2d(zona, bairro, faixa, crime, _):
     f = _filtrados(zona, bairro, faixa, crime)
     res = _resumo_f(zona, bairro)
@@ -936,6 +1034,7 @@ def atualizar_2d(zona, bairro, faixa, crime, _):
 
 @app.callback(Output("g-ql", "figure"), Output("c-ql", "children"), Output("t-ql", "children"),
               Input("ql-crime", "value"), *FILTROS_IN)
+@memo(ignorar_ultimo=True)
 def atualizar_ql(crime_ql, zona, bairro, faixa, crime, _):
     res = _resumo_f(zona, None if (bairro and len(bairro) == 1) else bairro)  # 1 bairro só: mostra a cidade p/ comparar
     fig, m = insights.ranking_crime(res if len(res) > 1 else estado.resumo, crime_ql or "Tráfico de drogas", T)
@@ -946,6 +1045,7 @@ def atualizar_ql(crime_ql, zona, bairro, faixa, crime, _):
               Output("t-sim", "children"), Output("sim-historia", "children"),
               Input("f-zona", "value"), Input("f-bairro", "value"), Input("f-faixa", "value"),
               Input("f-crime", "value"), Input("s-custo", "value"), Input("s-pena", "value"), Input("s-orc", "value"))
+@memo(ignorar_ultimo=False)
 def simulador(zona, bairro, faixa, crime, custo, pena, orc):
     config.CUSTO_PRESO_MES, config.MESES_PENA_MEDIA = float(custo), float(pena)
     sim = simular_impacto(_filtrados(zona, bairro, faixa, crime))
@@ -1249,6 +1349,9 @@ def _responder_wa(numero: str, texto: str):
             whatsapp.enviar_texto(numero, agent.perguntar(t + "\n(Responda em até 900 caracteres, texto simples.)"))
     except Exception as e:
         print(f"[webhook] erro ao responder final {numero[-4:]}: {e}")
+
+
+threading.Thread(target=_aquecer, daemon=True).start()
 
 
 if __name__ == "__main__":

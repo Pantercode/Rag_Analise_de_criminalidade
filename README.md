@@ -1,96 +1,104 @@
-# RAIZ · Inteligência territorial contra o crime (Rio de Janeiro)
+# RAIZ — inteligência territorial contra as causas do crime
 
-Painel em tempo real que cruza os **dados oficiais do ISP-RJ** com perfis de pessoas presas para
-responder: *qual crime predomina em cada bairro e comunidade, quem está entrando no crime (idade,
-escola, renda) e qual programa social ataca a causa*. Tudo vira um **PDF personalizado** que pode
-ser enviado pelo **WhatsApp**.
+O RAIZ é um painel para quem decide políticas públicas no Rio de Janeiro. Ele usa os dados oficiais de
+criminalidade para responder a uma pergunta que a resposta policial sozinha não responde: **onde e com
+quem a prevenção social evita mais crimes por real investido?**
 
-## Como rodar
+## Por que este projeto existe
+
+A maior parte das pessoas presas no Rio é jovem, está no começo da trajetória (0 ou 1 passagem pela
+polícia), está fora da escola e vive com pouca renda. A maioria dos crimes é patrimonial — roubo e furto —,
+ligada a motivação econômica. Mesmo assim, a resposta do Estado costuma chegar só depois do crime, na forma
+de prisão, que custa caro e tem alta reincidência.
+
+Os dados para agir antes existem: o Instituto de Segurança Pública do RJ (ISP-RJ) publica, mês a mês e por
+delegacia, o que acontece em cada território. Mas esses números raramente chegam de forma utilizável a quem
+cuida de educação, assistência social, trabalho, saúde e urbanismo — as áreas que podem mexer nas causas.
+
+O RAIZ faz essa ponte. Ele transforma a base do ISP em diagnósticos por bairro e comunidade e recomenda
+ações concretas, com custo, público e forma de medir resultado.
+
+## O que ele responde
+
+- **Qual crime predomina em cada bairro e comunidade**, e quais estão acima da média da cidade.
+- **Quem está entrando no crime em cada lugar:** idade, escolaridade, trabalho, renda.
+- **Qual programa social atende cada perfil:** renda protetiva para famílias de adolescentes, escola em
+  tempo integral, primeiro emprego, saída do tráfico, grupos para autores de violência doméstica, entre outros.
+- **Com um orçamento X, o que financiar primeiro**, quantas reincidências isso evita e quanto custo prisional
+  deixa de existir.
+- **Uma recomendação final** para o recorte escolhido: onde agir, para quem, o que fazer, quanto custa, como
+  medir e um plano de 90 dias.
+
+Tudo pode ser perguntado em português a um agente de IA e enviado como **relatório em PDF personalizado** por
+e-mail para o gestor responsável.
+
+## Para quem é
+
+Secretarias municipais e estaduais (Educação, Assistência Social, Trabalho e Renda, Saúde, Urbanismo,
+Segurança Pública), organizações da sociedade civil que atuam nos territórios e pesquisadores de políticas
+públicas.
+
+## Princípios e limites
+
+- **Prevenção, não punição.** O objetivo é financiar o que tira pessoas da rota do crime antes da prisão.
+- **Dados reais por território, nenhuma pessoa real.** Os números por bairro são do ISP-RJ. As fichas
+  individuais são fictícias, geradas para respeitar a LGPD, mas calibradas pelos números reais de cada delegacia
+  (volume de prisões, proporção de adolescentes, mix de crimes). Antes de executar qualquer ação, o público deve
+  ser confirmado com a base real do órgão.
+- **Território não é culpado.** O painel fala da dinâmica criminal de um lugar, nunca dos seus moradores.
+- **Premissas à vista.** Efeito dos programas e custo da prisão são premissas ajustáveis no simulador; a
+  recomendação sempre propõe um piloto com grupo de comparação para medir o efeito de verdade.
+- **Qualidade medida, não prometida.** A IA é testada com perguntas de resposta conhecida e as notas aparecem
+  no painel.
+
+## Qualidade da IA (medida)
+
+| | Nota | Como foi medido |
+| --- | --- | --- |
+| Busca de informações (RAG) | 81/100 | 323 perguntas com gabarito, incluindo erros de digitação e sinônimos |
+| Respostas do agente | 10 de 10 | 10 perguntas com resposta conhecida (amostra pequena) |
+
+Para medir de novo: `python -m src.avaliacao` (busca) e `python -m src.avaliacao --agente` (agente; usa a cota
+do Gemini).
+
+## Como usar no seu computador
 
 ```bash
 pip install -r requirements.txt
-cp .env.example .env        # coloque sua GEMINI_API_KEY
+cp .env.example .env        # coloque sua GEMINI_API_KEY (gratuita em aistudio.google.com)
 python app.py               # abre em http://127.0.0.1:8050
 ```
 
-`DEV=1 python app.py` reinicia o servidor sozinho quando o código muda (aperte F5 para ver).
+Na primeira visita, um guia de três passos explica o painel. Filtre por zona, bairro, idade ou crime — ou
+clique direto num gráfico — e a página inteira se recalcula.
 
-## O que tem no painel
+## Como publicar de graça no Render
 
-| Bloco | O que responde |
-|---|---|
-| Card principal + nuvem 3D | Quem são os casos do recorte; cor = risco de reincidência |
-| Crimes predominantes por bairro | Os 3 crimes que mais ocorrem em cada bairro/comunidade + quais estão acima da média da cidade (ISP real). "Detalhes" filtra; "← Voltar" desfaz |
-| Diagnóstico de melhorias | Para cada território: ações de educação, trabalho, urbanismo, saúde, proteção e segurança, com prioridade, justificativa e indicador |
-| Análises 01–07 | Cada título é a conclusão do gráfico, recalculada a cada filtro |
-| Simulador | Com o orçamento X, o que financiar primeiro, quantas reincidências evita e o saldo fiscal |
-| Agente (lateral) | Perguntas em linguagem natural; mostra a trilha de ferramentas e as fontes usadas |
-| Qualidade da IA | Assertividade do RAG e acurácia do agente (0–100) |
-| ✆ Enviar relatório | Janela com nome, órgão, WhatsApp (país + DDD + 9XXXX-XXXX) e prévia da mensagem |
+1. Suba este repositório para o GitHub.
+2. No Render: **New → Blueprint** → escolha o repositório. O arquivo `render.yaml` cria o serviço no plano
+   gratuito usando o `Dockerfile`, que já baixa a base do ISP e monta o índice da IA durante o build.
+3. Em **Environment**, preencha `GEMINI_API_KEY` e, se quiser envio automático de e-mail, `SMTP_USER` e
+   `SMTP_PASSWORD`.
+4. **Para não aparecer a tela de "carregando":** o plano gratuito dorme após 15 minutos sem acesso. Cadastre a
+   URL `https://SEU-APP.onrender.com/healthz` no [UptimeRobot](https://uptimerobot.com) (grátis) com intervalo
+   de 5 minutos. Como reforço, o workflow `.github/workflows/manter-acordado.yml` faz o mesmo: basta criar a
+   variável `APP_URL` em *Settings → Secrets and variables → Actions → Variables*. Um serviço ligado o mês todo
+   usa ~744 das 750 horas gratuitas mensais.
 
-## Dados
+O plano gratuito tem 512 MB e 0,1 CPU: o app foi ajustado para caber (índice da IA enxuto e PDF gerado sem
+navegador), mas as telas respondem mais devagar que no computador. O plano Starter (~US$ 7/mês) dá 5× mais CPU
+e nunca dorme.
 
-- **Reais:** ISP-RJ `BaseDPEvolucaoMensalCisp.csv` (mensal por delegacia, 2003→hoje), baixado
-  automaticamente. O RJ foi escolhido por ter a base aberta mais granular do país.
-- **Fictícios:** as fichas individuais (nome, idade, local da prisão, passagens) são geradas para
-  respeitar a LGPD, mas calibradas por delegacia pelo volume real de prisões, pela proporção real de
-  adolescentes apreendidos e pelo mix real de crimes. Para usar dados reais de um órgão conveniado,
-  troque `gerar_fichas` em `src/synthetic.py` mantendo as mesmas colunas.
-- **Premissas:** efeitos dos programas e custos de custódia são ilustrativos e ajustáveis.
+## Como funciona por dentro
 
-## IA
-
-- **RAG híbrido** (`src/rag.py`): palavras + n-gramas de caracteres + semântico (LSA), fusão RRF
-  **por tipo de documento**, detector de intenção, reconhecimento de bairros/comunidades tolerante a
-  erro de digitação, MMR. Roda local, sem custo.
-- **Agente** (`src/agent.py`): Gemini com chamada automática de ferramentas (`dados_reais_bairro`,
-  `ranking_bairros`, `buscar_contexto`, `diagnostico_territorio`, `estatisticas`, `consultar_ficha`).
-  Cadeia de modelos `3.5-flash-lite → 3.8-flash → 3.5-flash` com disjuntor (modelo sobrecarregado fica
-  10 min fora). Economia de tokens: raciocínio "low", teto de 900 tokens, trechos curtos, histórico
-  curto e cache de respostas repetidas.
-
-### Avaliação
-
-```bash
-python -m src.avaliacao            # RAG: 323 perguntas com gabarito (grátis, ~1 min)
-python -m src.avaliacao --agente   # + agente: 10 perguntas com gabarito (usa a cota do Gemini)
-```
-
-## Envio do relatório (botão "✉ Enviar relatório")
-
-A janela pergunta nome, órgão (opcional) e o canal. O PDF sai personalizado (capa "Preparado para…",
-carta de abertura e ações do eixo do órgão em destaque).
-
-### E-mail (padrão)
-
-- **Automático e gratuito via SMTP:** preencha `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD` no `.env`.
-  Gmail: `smtp.gmail.com`, porta `587`, e uma **senha de app** (myaccount.google.com/apppasswords, exige
-  verificação em 2 etapas). Outlook: `smtp.office365.com`, `587`. Aceita vários destinatários separados por vírgula.
-  O e-mail vai com texto + versão HTML com os destaques do recorte + PDF anexado.
-- **Sem SMTP:** o PDF é baixado e seu programa de e-mail abre com destinatário, assunto e texto prontos — só anexar.
-
-## WhatsApp
-
-- **Sem configurar nada:** o botão gera o PDF personalizado, baixa e abre a conversa no WhatsApp com
-  a mensagem pronta; basta anexar o PDF.
-- **Automático:** preencha `WHATSAPP_TOKEN` e `WHATSAPP_PHONE_NUMBER_ID` (WhatsApp Cloud API da Meta).
-  O webhook `/webhook` também responde mensagens: `relatorio Maré` → recebe o PDF da Maré.
-
-## Estrutura
-
-```
-app.py                 painel (Dash) + webhook WhatsApp
-config.py              configuração (.env)
-src/isp_loader.py      download e resumo dos dados ISP-RJ
-src/synthetic.py       fichas fictícias calibradas
-src/classifier.py      perfil, risco, segmentos, programas, simulação
-src/diagnostico.py     diagnóstico de melhorias por território
-src/insights.py        gráficos com manchete-conclusão + simulador narrativo
-src/charts.py          cubos 3D e demais gráficos
-src/conclusions.py     achados e conclusões automáticas
-src/rag.py             RAG híbrido
-src/agent.py           agente (Gemini / Claude)
-src/avaliacao.py       avaliação RAG + agente
-src/report_pdf.py      PDF personalizado
-src/whatsapp.py        envio (Cloud API ou WhatsApp Web)
-```
+| Etapa | Arquivo |
+| --- | --- |
+| Baixa e resume a base do ISP-RJ por delegacia | `src/isp_loader.py` |
+| Gera as fichas fictícias calibradas e classifica perfil, risco e programa | `src/synthetic.py`, `src/classifier.py` |
+| Diagnóstico de melhorias por território | `src/diagnostico.py` |
+| Gráficos com a conclusão no título e simulador | `src/insights.py`, `src/charts.py`, `src/conclusions.py` |
+| Recomendação final do recorte | `src/recomendacao.py` |
+| Busca híbrida (RAG) e agente com ferramentas (Gemini) | `src/rag.py`, `src/agent.py` |
+| Avaliação de qualidade | `src/avaliacao.py` |
+| PDF personalizado e envio por e-mail | `src/report_pdf.py`, `src/pdf_graficos.py`, `src/email_envio.py` |
+| Painel | `app.py`, `assets/` |

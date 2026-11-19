@@ -50,8 +50,13 @@ def carregar(forcar_download: bool = False) -> Estado:
     with _lock:
         try:
             isp_loader.baixar_isp(force=forcar_download)
-        except Exception as e:  # sem internet: segue com o cache local
+        except Exception as e:  # sem internet: segue com o cache local (ou com a cópia versionada)
             print(f"[aviso] não foi possível atualizar o ISP: {e}")
+            if not isp_loader.ISP_FILE.exists():
+                import gzip
+                import shutil
+                with gzip.open(isp_loader.SNAPSHOT, "rb") as a, isp_loader.ISP_FILE.open("wb") as b:
+                    shutil.copyfileobj(a, b)
         mtime = isp_loader.ISP_FILE.stat().st_mtime
         if _estado and _estado.fonte_mtime == mtime:
             return _estado

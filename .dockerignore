@@ -1,0 +1,13 @@
+.git
+.vscode
+.env
+__pycache__/
+*.pyc
+data/raw/
+data/processed/
+outputs/
+Dockerfile
+.dockerignore
+render.yaml
+README.md
+.github/

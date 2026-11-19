@@ -1,0 +1,30 @@
+# Render Blueprint: New + > Blueprint > selecione este repositório.
+services:
+  - type: web
+    name: raiz
+    runtime: docker
+    plan: free            # troque por "starter" (~US$ 7/mês) para nunca dormir sem depender do monitor
+    region: oregon
+    healthCheckPath: /healthz
+    autoDeploy: true
+    envVars:
+      - key: LLM_PROVIDER
+        value: gemini
+      - key: GEMINI_API_KEY
+        sync: false       # preencha no painel do Render (não vai para o Git)
+      - key: GEMINI_MODELOS
+        value: gemini-3.5-flash-lite,gemini-3.8-flash,gemini-3.5-flash
+      - key: PDF_MOTOR
+        value: leve
+      - key: ISP_REFRESH_HOURS
+        value: "168"
+      - key: SMTP_HOST
+        sync: false
+      - key: SMTP_PORT
+        value: "587"
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASSWORD
+        sync: false
+      - key: SMTP_REMETENTE
+        value: RAIZ · Relatórios

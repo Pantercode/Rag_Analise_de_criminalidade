@@ -101,10 +101,20 @@ def baixar_isp(force: bool = False) -> bool:
     return True
 
 
+SNAPSHOT = config.DATA_DIR / "isp_snapshot.csv.gz"  # cópia versionada, usada se o site do ISP estiver fora
+
+
 def carregar_isp() -> pd.DataFrame:
     """Base mensal da capital do RJ, com bairro/zona/comunidades e data."""
     if not ISP_FILE.exists():
-        baixar_isp(force=True)
+        try:
+            baixar_isp(force=True)
+        except Exception as e:
+            import gzip
+            import shutil
+            print(f"[aviso] ISP indisponível ({e}); usando a cópia local {SNAPSHOT.name}")
+            with gzip.open(SNAPSHOT, "rb") as a, ISP_FILE.open("wb") as b:
+                shutil.copyfileobj(a, b)
     df = pd.read_csv(ISP_FILE, sep=";", encoding="latin1", low_memory=False)
     df = df[df["munic"] == "Rio de Janeiro"].copy()
     df = df[df["cisp"].isin(DELEGACIAS)]
