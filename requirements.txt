@@ -1,0 +1,13 @@
+dash>=4.5
+plotly>=6.9
+pandas>=3.0
+numpy>=2.0
+scipy>=1.14
+scikit-learn>=1.6
+faker>=40
+reportlab>=5.0
+kaleido>=1.5
+requests>=2.32
+google-genai>=3.6
+# opcional: usar Claude no lugar do Gemini (LLM_PROVIDER=claude)
+anthropic>=2.10
