@@ -18,6 +18,10 @@ services:
         value: leve
       - key: ISP_REFRESH_HOURS
         value: "168"
+      - key: BREVO_API_KEY      # e-mail no plano gratuito (o Render bloqueia SMTP)
+        sync: false
+      - key: EMAIL_REMETENTE
+        sync: false
       - key: SMTP_HOST
         sync: false
       - key: SMTP_PORT

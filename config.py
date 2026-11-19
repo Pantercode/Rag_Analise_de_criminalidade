@@ -52,6 +52,9 @@ CLAUDE_MODEL = os.getenv("CLAUDE_MODEL", "claude-opus-5-5")
 CLAUDE_EFFORT = os.getenv("CLAUDE_EFFORT", "medium")
 
 # --- E-mail (SMTP) ---
+# Brevo (API HTTPS, grátis até 300/dia) — funciona onde SMTP é bloqueado (ex.: Render gratuito)
+BREVO_API_KEY = os.getenv("BREVO_API_KEY", "")
+EMAIL_REMETENTE = os.getenv("EMAIL_REMETENTE", "")  # e-mail verificado como remetente no Brevo
 SMTP_HOST = os.getenv("SMTP_HOST", "")
 SMTP_PORT = int(os.getenv("SMTP_PORT", "587"))
 SMTP_USER = os.getenv("SMTP_USER", "")

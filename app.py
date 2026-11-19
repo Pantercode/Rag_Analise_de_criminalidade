@@ -196,6 +196,8 @@ app.layout = html.Div(className="app", children=[
     dcc.Store(id="chat", data=[]),
     dcc.Download(id="download-pdf"),
     dcc.Store(id="wa-link"),
+    dcc.Store(id="job-envio"),
+    dcc.Interval(id="job-tick", interval=2500, disabled=True),
     dcc.Store(id="wa-dummy"),
     html.Div(id="tour", className="tour", children=[
         html.Div(className="tour-caixa", role="dialog", **{"aria-label": "Como usar o RAIZ"}, children=[
@@ -1239,8 +1241,6 @@ ESTADOS_FORM = [State("f-zona", "value"), State("f-bairro", "value"), State("f-f
                 State("dest-orgao", "value"), State("dest-msg", "value")]
 
 
-@app.callback(Output("download-pdf", "data"), Output("rel-status", "children", allow_duplicate=True),
-              Input("btn-pdf", "n_clicks"), *ESTADOS_FORM, prevent_initial_call=True)
 def baixar_pdf(_, zona, bairro, faixa, crime, ia, nome, orgao, msg):
     try:
         pdf, _ = _pdf_atual(zona, bairro, faixa, crime, "ia" in (ia or []), nome, orgao, msg)
@@ -1249,11 +1249,60 @@ def baixar_pdf(_, zona, bairro, faixa, crime, ia, nome, orgao, msg):
     return dcc.send_file(str(pdf)), html.Span(f"✓ PDF gerado: {pdf.name}", className="teal")
 
 
-@app.callback(Output("rel-status", "children"), Output("download-pdf", "data", allow_duplicate=True),
-              Output("wa-link", "data"),
-              Input("btn-wa", "n_clicks"), State("canal", "value"), State("email-para", "value"),
-              State("wa-pais", "value"), State("wa-ddd", "value"),
-              State("wa-numero", "value"), *ESTADOS_FORM, prevent_initial_call=True)
+# ---- trabalhos em segundo plano: gerar o PDF leva minutos em servidor fraco; a tela não pode travar
+JOBS: dict = {}
+
+
+def _rodar_job(jid, fn, *args):
+    try:
+        JOBS[jid]["resultado"] = fn(*args)
+    except Exception as e:
+        JOBS[jid]["resultado"] = (html.Span(f"Falha: {e}", className="alerta"), dash.no_update, dash.no_update)
+    JOBS[jid]["fim"] = datetime.now()
+
+
+@app.callback(Output("rel-status", "children"), Output("job-envio", "data"), Output("job-tick", "disabled"),
+              Input("btn-wa", "n_clicks"), Input("btn-pdf", "n_clicks"),
+              State("canal", "value"), State("email-para", "value"), State("wa-pais", "value"),
+              State("wa-ddd", "value"), State("wa-numero", "value"), *ESTADOS_FORM, prevent_initial_call=True)
+def iniciar_envio(_, __, canal, para, pais, ddd, num, zona, bairro, faixa, crime, ia, nome, orgao, msg):
+    so_baixar = dash.ctx.triggered_id == "btn-pdf"
+    # valida o destino antes de começar (resposta imediata)
+    if not so_baixar:
+        try:
+            email_envio.validar(para) if canal == "email" else whatsapp.montar_numero(pais, ddd, num)
+        except ValueError as e:
+            return html.Span(f"✕ {e}", className="alerta"), dash.no_update, True
+    jid = f"{datetime.now():%H%M%S%f}"
+    JOBS[jid] = {"inicio": datetime.now(), "fim": None, "resultado": None,
+                 "acao": "Gerando o PDF" if so_baixar else "Gerando o PDF e enviando"}
+    if so_baixar:
+        def tarefa():
+            dl, st = baixar_pdf(None, zona, bairro, faixa, crime, ia, nome, orgao, msg)
+            return st, dl, dash.no_update
+        threading.Thread(target=_rodar_job, args=(jid, tarefa), daemon=True).start()
+    else:
+        threading.Thread(target=_rodar_job, daemon=True, args=(jid, enviar, None, canal, para, pais, ddd, num, zona,
+                                                               bairro, faixa, crime, ia, nome, orgao, msg)).start()
+    return html.Span(f"⏳ {JOBS[jid]['acao']}… pode continuar usando o painel.", className="muted"), jid, False
+
+
+@app.callback(Output("rel-status", "children", allow_duplicate=True), Output("download-pdf", "data"),
+              Output("wa-link", "data"), Output("job-tick", "disabled", allow_duplicate=True),
+              Input("job-tick", "n_intervals"), State("job-envio", "data"), prevent_initial_call=True)
+def acompanhar_envio(_, jid):
+    job = JOBS.get(jid or "")
+    if not job:
+        return dash.no_update, dash.no_update, dash.no_update, True
+    if job["fim"] is None:
+        seg = int((datetime.now() - job["inicio"]).total_seconds())
+        return (html.Span(f"⏳ {job['acao']}… {seg} s (no servidor gratuito leva de 1 a 3 min)", className="muted"),
+                dash.no_update, dash.no_update, False)
+    status, dl, link = job["resultado"]
+    JOBS.pop(jid, None)
+    return status, dl, link, True
+
+
 def enviar(_, canal, para, pais, ddd, num, zona, bairro, faixa, crime, ia, nome, orgao, msg):
     if canal == "email":
         return _enviar_email(para, zona, bairro, faixa, crime, ia, nome, orgao, msg)

@@ -27,7 +27,24 @@ _RE_EMAIL = re.compile(r"^[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}$")
 
 
 def configurado() -> bool:
-    return bool(config.SMTP_HOST and config.SMTP_USER and config.SMTP_PASSWORD)
+    return bool((config.BREVO_API_KEY and config.EMAIL_REMETENTE) or
+                (config.SMTP_HOST and config.SMTP_USER and config.SMTP_PASSWORD))
+
+
+def _enviar_brevo(destinos, assunto, texto, html, pdf: Path) -> None:
+    """Brevo transactional e-mail API (HTTPS). Não depende das portas SMTP."""
+    import base64
+
+    import requests
+    r = requests.post("https://api.brevo.com/v3/smtp/email", timeout=60, headers={
+        "api-key": config.BREVO_API_KEY, "accept": "application/json", "content-type": "application/json"}, json={
+        "sender": {"name": config.SMTP_REMETENTE, "email": config.EMAIL_REMETENTE},
+        "to": [{"email": d} for d in destinos],
+        "subject": assunto, "textContent": texto, "htmlContent": html,
+        "attachment": [{"name": pdf.name, "content": base64.b64encode(pdf.read_bytes()).decode()}],
+    })
+    if r.status_code >= 300:
+        raise RuntimeError(f"Brevo {r.status_code}: {r.text[:200]}")
 
 
 def validar(destinos: str | None) -> list[str]:
@@ -87,7 +104,9 @@ def montar(nome: str | None, orgao: str | None, filtros: str, msg: str | None,
 
 def enviar(destinos: list[str], assunto: str, texto: str, html: str, pdf: Path) -> None:
     if not configurado():
-        raise RuntimeError("SMTP não configurado: defina SMTP_HOST, SMTP_USER e SMTP_PASSWORD no .env")
+        raise RuntimeError("E-mail não configurado: defina BREVO_API_KEY + EMAIL_REMETENTE (ou SMTP_*) no .env")
+    if config.BREVO_API_KEY and config.EMAIL_REMETENTE:
+        return _enviar_brevo(destinos, assunto, texto, html, pdf)
     m = EmailMessage()
     m["Subject"] = assunto
     m["From"] = formataddr((config.SMTP_REMETENTE, config.SMTP_USER))
@@ -98,11 +117,11 @@ def enviar(destinos: list[str], assunto: str, texto: str, html: str, pdf: Path) 
     m.add_attachment(pdf.read_bytes(), maintype="application", subtype="pdf", filename=pdf.name)
     ctx = ssl.create_default_context()
     if config.SMTP_PORT == 465:
-        with smtplib.SMTP_SSL(config.SMTP_HOST, config.SMTP_PORT, context=ctx, timeout=30) as s:
+        with smtplib.SMTP_SSL(config.SMTP_HOST, config.SMTP_PORT, context=ctx, timeout=15) as s:
             s.login(config.SMTP_USER, config.SMTP_PASSWORD)
             s.send_message(m)
     else:
-        with smtplib.SMTP(config.SMTP_HOST, config.SMTP_PORT, timeout=30) as s:
+        with smtplib.SMTP(config.SMTP_HOST, config.SMTP_PORT, timeout=15) as s:
             if config.SMTP_TLS:
                 s.starttls(context=ctx)
             if config.SMTP_PASSWORD:
